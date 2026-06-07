@@ -1,0 +1,63 @@
+# ─── Blue Deployment ───────────────────────────────────────────────────────────
+# Represents the STABLE / CURRENT production version.
+# Traffic is routed here when service selector is: version: blue
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: blue-deployment
+  namespace: blue-green
+  labels:
+    app: webapp
+    version: blue
+    managed-by: jenkins
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: webapp
+      version: blue
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: webapp
+        version: blue
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: webapp
+          image: YOUR_DOCKERHUB_USERNAME/blue-green-app:v1   # ← update this
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 5000
+              name: http
+          env:
+            - name: APP_VERSION
+              value: "v1"
+            - name: ENV_COLOR
+              value: "blue"
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "250m"
+              memory: "256Mi"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            failureThreshold: 3

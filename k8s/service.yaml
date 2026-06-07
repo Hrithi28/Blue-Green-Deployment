@@ -1,0 +1,37 @@
+# ─── Traffic Routing Service ───────────────────────────────────────────────────
+# This single service controls which environment (blue/green) receives live traffic.
+# To switch traffic: patch the selector -> version field.
+#
+#   Switch to Green:  kubectl patch svc webapp-service -n blue-green \
+#                       -p '{"spec":{"selector":{"app":"webapp","version":"green"}}}'
+#
+#   Switch to Blue:   kubectl patch svc webapp-service -n blue-green \
+#                       -p '{"spec":{"selector":{"app":"webapp","version":"blue"}}}'
+apiVersion: v1
+kind: Service
+metadata:
+  name: webapp-service
+  namespace: blue-green
+  labels:
+    app: webapp
+  annotations:
+    description: "Active traffic router for blue-green deployments"
+spec:
+  type: LoadBalancer          # Use NodePort for Minikube: type: NodePort
+  selector:
+    app: webapp
+    version: blue             # ← THIS controls active traffic; patch to switch
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: 5000
+      # nodePort: 30080       # Uncomment for Minikube/NodePort
+---
+# ─── Namespace ─────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: blue-green
+  labels:
+    project: blue-green-deployment

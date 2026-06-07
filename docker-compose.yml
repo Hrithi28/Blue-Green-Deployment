@@ -1,0 +1,58 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# docker-compose.yml  –  Local development & testing
+# Run both blue and green locally to verify before pushing to Kubernetes.
+#
+# Usage:
+#   docker-compose up          # start both environments
+#   docker-compose up blue     # start only blue
+#   docker-compose up green    # start only green
+#   docker-compose down        # stop all
+# ─────────────────────────────────────────────────────────────────────────────
+
+version: "3.9"
+
+services:
+
+  blue:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    image: blue-green-app:v1-local
+    container_name: webapp-blue
+    ports:
+      - "5001:5000"
+    environment:
+      APP_VERSION: "v1"
+      ENV_COLOR: "blue"
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+  green:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    image: blue-green-app:v2-local
+    container_name: webapp-green
+    ports:
+      - "5002:5000"
+    environment:
+      APP_VERSION: "v2"
+      ENV_COLOR: "green"
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+# After starting:
+#   Blue  → http://localhost:5001
+#   Green → http://localhost:5002
